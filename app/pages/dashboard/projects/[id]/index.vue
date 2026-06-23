@@ -1,3 +1,51 @@
+<script setup>
+definePageMeta({
+    middleware: 'auth'
+})
+
+const id = useRoute().params.id
+const baseURL = useBaseURL()
+const selectedFile = undefined
+const errorMessage = ref('')
+const formatDate = (date) => {
+    return new Date(date).toLocaleDateString('id-ID')
+}
+
+const { data: campaign, refresh } = await useFetch(`${baseURL}/api/v1/campaigns/${id}`)
+const { data: transactions } = await useFetch(`${baseURL}/api/v1/campaigns/${id}/transactions`)
+
+
+const formData = ref({
+    campaign_id: id,
+    file: selectedFile,
+    is_primary: 'true',
+})
+
+const selectFile = async (event) => {
+    const file = event.target.files[0]
+
+    if (file) formData.value.file = file
+}
+
+const uploadFile = async () => {
+    try {
+        const fd = new FormData()
+        fd.append('campaign_id', formData.value.campaign_id)
+        fd.append('file', formData.value.file)
+        fd.append('is_primary', formData.value.is_primary)
+
+        await $fetch('/api/project/upload-image', {
+            method: 'POST',
+            body: fd,
+        })
+        await refresh()
+        formData.value.file = undefined
+    } catch (error) {
+        errorMessage.value = error.data?.meta?.message || 'Terjadi kesalahan'
+    }
+}
+
+</script>
 <template>
 
     <div class="project-page">
@@ -17,7 +65,7 @@
                     <h3 class="text-2xl text-gray-900 mb-4">Campaign Details</h3>
                 </div>
                 <div class="w-1/4 text-right">
-                    <nuxt-link to="/dashboard/projects/create"
+                    <nuxt-link :to="`/dashboard/projects/${campaign?.data?.id}/edit`"
                         class="bg-green-button hover:bg-green-button text-white font-bold px-4 py-1 rounded inline-flex items-center">
                         Edit
                     </nuxt-link>
@@ -26,75 +74,55 @@
             <div class="block mb-2">
                 <div class="w-full lg:max-w-full lg:flex mb-4">
                     <div
-                        class="border border-gray-400 bg-white rounded p-8 flex flex-col justify-between leading-normal">
+                        class="w-full border border-gray-400 bg-white rounded p-8 flex flex-col justify-between leading-normal">
                         <div>
                             <div class="text-gray-900 font-bold text-xl mb-2">
-                                Cari Uang Buat Gunpla
+                                {{ campaign.data.name }}
                             </div>
+                            <p class="text-sm font-bold flex items-center mb-1">
+                                Short Description
+                            </p>
+                            <p class="text-gray-700 text-base">
+                                {{ campaign.data.short_description }}
+                            </p>
                             <p class="text-sm font-bold flex items-center mb-1">
                                 Description
                             </p>
                             <p class="text-gray-700 text-base">
-                                Designed to fit your dedicated typing experience. No matter
-                                what you like, linear, clicky or a little in between, we’ve
-                                got you covered with three Gateron switches options (Blue,
-                                Brown, Red). With a lifespan of 50 million keystroke lifespan
-                                we want to make sure that you experience same feedback for
-                                every keystroke.
-                            </p>
-                            <p class="text-gray-700 text-base">
-                                With N-key rollover (NKRO on wired mode only) you can register
-                                as many keys as you can press at once without missing out
-                                characters. It allows to use all the same media keys as
-                                conventional macOS.
+                                {{ campaign.data.description }}
                             </p>
                             <p class="text-sm font-bold flex items-center mb-1 mt-4">
                                 What Will Funders Get
                             </p>
                             <ul class="list-disc ml-5">
-                                <li>Equity of the startup directly from the founder</li>
-                                <li>Special service or product that startup has</li>
-                                <li>
-                                    You can also sell your equity once the startup going IPO
-                                </li>
+                                <li v-for="perk in campaign.data.perks" :key="perk">{{ perk }}</li>
                             </ul>
                             <p class="text-sm font-bold flex items-center mb-1 mt-4">
                                 Price
                             </p>
-                            <p class="text-4xl text-gray-700 text-base">200.000</p>
+                            <p class="text-4xl text-gray-700 text-base">Rp. {{
+                                campaign.data.goal_amount.toLocaleString('id-ID') }}</p>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="flex justify-between items-center">
-                <div class="w-3/4 mr-6">
+                <div class="w-2/4 mr-6">
                     <h3 class="text-2xl text-gray-900 mb-4 mt-5">Gallery</h3>
                 </div>
-                <div class="w-1/4 text-right">
-                    <nuxt-link to="#" class="bg-green-button hover:bg-green-button text-white font-bold px-4 py-1 rounded inline-flex items-center">
+                <div class="w-2/4 text-right">
+                    <input type="file" ref="file" @change="selectFile" class="border p-1 rounded overflow-hidden" accept="image/*">
+                    <button @click="uploadFile"
+                        class="bg-green-button hover:bg-green-button text-white font-bold px-4 py-2 rounded inline-flex items-center">
                         Upload
-                    </nuxt-link>
+                    </button>
                 </div>
             </div>
-            <div class="flex -mx-2">
-                <div class="relative w-1/4 bg-white m-2 p-2 border border-gray-400 rounded">
+            <div class="grid grid-cols-4 -mx-2">
+                <div v-for="(img, index) in campaign?.data?.image" :key="index"
+                    class="relative w-full bg-white m-2 p-2 border border-gray-400 rounded">
                     <figure class="item-thumbnail">
-                        <img src="/project-slider-1.jpg" alt="" class="rounded w-full" />
-                    </figure>
-                </div>
-                <div class="relative w-1/4 bg-white m-2 p-2 border border-gray-400 rounded">
-                    <figure class="item-thumbnail">
-                        <img src="/project-slider-2.jpg" alt="" class="rounded w-full" />
-                    </figure>
-                </div>
-                <div class="relative w-1/4 bg-white m-2 p-2 border border-gray-400 rounded">
-                    <figure class="item-thumbnail">
-                        <img src="/project-slider-3.jpg" alt="" class="rounded w-full" />
-                    </figure>
-                </div>
-                <div class="relative w-1/4 bg-white m-2 p-2 border border-gray-400 rounded">
-                    <figure class="item-thumbnail">
-                        <img src="/project-slider-4.jpg" alt="" class="rounded w-full" />
+                        <img :src="`${baseURL}/${img.image_url}`" class="rounded w-full" />
                     </figure>
                 </div>
             </div>
@@ -106,15 +134,17 @@
                 </div>
             </div>
             <div class="block mb-2">
-                <div class="w-full lg:max-w-full lg:flex mb-4" v-for="i in 3" :key="i">
+                <div class="w-full lg:max-w-full lg:flex mb-4" v-for="transaction in transactions?.data"
+                    :key="transaction.id">
                     <div
                         class="w-full border border-gray-400 lg:border-gray-400 bg-white rounded p-8 flex flex-col justify-between leading-normal">
                         <div>
                             <div class="text-gray-900 font-bold text-xl mb-1">
-                                Galih Pratama
+                                {{ transaction.name }}
                             </div>
                             <p class="text-sm text-gray-600 flex items-center mb-2">
-                                Rp. 200.000 &middot; 12 September 2020
+                                Rp. {{ transaction.amount.toLocaleString('id-ID') }} &middot; {{
+                                    formatDate(transaction.created_at) }}
                             </p>
                         </div>
                     </div>
