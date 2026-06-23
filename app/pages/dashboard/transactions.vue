@@ -1,3 +1,13 @@
+<script setup>
+definePageMeta({
+    middleware: 'auth'
+})
+const baseURL = useBaseURL()
+const { authFetch } = useAuthFetch()
+const transactions = await authFetch(`/api/v1/transactions`)
+
+console.log('transactions :', transactions);
+</script>
 <template>
 
     <div class="project-page">
@@ -26,18 +36,22 @@
             </div>
             <hr />
             <div class="block mb-2">
-                <div class="w-full lg:max-w-full lg:flex mb-4" v-for="i in 5" :key="i">
+                <div class="w-full lg:max-w-full lg:flex mb-4" v-for="transaction in transactions.data"
+                    :key="transaction.id">
                     <div class="h-48 lg:h-auto lg:w-48 flex-none bg-cover rounded-t lg:rounded-t-none lg:rounded-l text-center overflow-hidden"
-                        style="background-color: #bbb"></div>
+                        :style="'background-color: #bbb; background-position: center; background-image: url(' + baseURL + '/' + transaction.campaign.image_url + ')'">
+                    </div>
                     <div
-                        class="w-full border-r border-b border-l border-gray-400 lg:border-l-0 lg:border-t lg:border-gray-400 bg-white rounded-b lg:rounded-b-none lg:rounded-r p-8 flex flex-col justify-between leading-normal">
-                        <div>
+                        class="border-r border-b border-l border-gray-400 lg:border-l-0 lg:border-t lg:border-gray-400 bg-white rounded-b lg:rounded-b-none lg:rounded-r p-8 flex flex-col justify-between leading-normal w-full">
+                        <div class="mb-8">
                             <div class="text-gray-900 font-bold text-xl mb-1">
-                                Cari Uang Buat Gunpla
+                                {{ transaction.campaign.name }}
                             </div>
-                            <p class="text-sm text-gray-600 flex items-center mb-2">
-                                Rp. 200.000.000 &middot; 12 September 2020
-                            </p>
+                        </div>
+                        <p class="text-sm text-gray-600 flex items-center mb-2">
+                            Rp. {{ transaction.amount.toLocaleString() }} &middot; {{ transaction.created_at }} &middot; {{ transaction.status }}
+                        </p>
+                        <div class="flex items-center">
                         </div>
                     </div>
                 </div>

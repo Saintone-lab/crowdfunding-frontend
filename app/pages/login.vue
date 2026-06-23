@@ -23,7 +23,7 @@
                                 class="auth-form focus:outline-none focus:bg-purple-hover focus:shadow-outline focus:border-purple-hover-stroke focus:text-gray-100"
                                 placeholder="Write your password here" />
 
-                            <button type="button" @click="showPassword = !showPassword"
+                            <button @keyup-enter="handleLogin" type="button" @click="showPassword = !showPassword"
                                 class="absolute right-3 top-1/2 -translate-y-1/2">
                                 <span v-if="showPassword"><img src="/seen-pw.png" alt="" class="w-5 h-5"></span>
                                 <span v-else><img src="/unseen-pw.png" alt="" class="w-5 h-5"></span>
